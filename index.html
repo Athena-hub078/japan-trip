@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>日本之行工作台</title>
+<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--line:#e5e7eb;--txt:#24282e;--sub:#7b828c;--acc:#d85a30;--ok:#3b6d11;--warn:#a32d2d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.5}
+header{position:sticky;top:0;z-index:500;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px}
+.hd-t{display:flex;justify-content:space-between;align-items:center}
+.hd-t h1{font-size:17px;font-weight:600}
+.hd-sub{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{font-size:12px;padding:3px 9px;border-radius:20px;background:#f0f1f4;color:#555c66}
+.chip.hot{background:#fcebeb;color:#a32d2d;font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:600;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:none;padding:9px 0 8px;font-size:13px;color:var(--sub);font-family:inherit}
+nav button.on{color:var(--acc);font-weight:600}
+.page{display:none;padding:12px 12px 88px}
+.page.on{display:block}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.day-h{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;user-select:none}
+.day-h .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.day-h .tt{flex:1;min-width:0}
+.day-h .tt b{font-size:15px;font-weight:600;display:block}
+.day-h .tt span{font-size:12px;color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-h .chev{color:#b8bec6;font-size:18px;transition:transform .2s}
+.day.open .day-h .chev{transform:rotate(90deg)}
+.day-b{display:none;border-top:1px solid var(--line);padding:6px 12px 12px}
+.day.open .day-b{display:block}
+.day.today{border:2px solid var(--acc)}
+.badge-today{font-size:11px;background:var(--acc);color:#fff;padding:1px 7px;border-radius:10px;margin-left:6px;vertical-align:2px}
+.spot{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px dashed #eef0f3;cursor:pointer}
+.spot:last-child{border-bottom:none}
+.spot .t{font-size:12px;color:var(--sub);width:44px;flex:none;padding-top:2px;font-variant-numeric:tabular-nums}
+.spot .inf{flex:1;min-width:0}
+.spot .inf b{font-size:14px;font-weight:600}
+.spot .inf p{font-size:12px;color:var(--sub);margin-top:1px}
+.spot .go{font-size:11px;color:#378add;flex:none;padding-top:3px}
+.move{margin:8px 0;padding:8px 10px;background:#f6f7f9;border-left:3px solid #c3c8cf;border-radius:6px;font-size:12.5px;color:#5c636d}
+.tk{font-size:11px;padding:2px 7px;border-radius:10px;flex:none;margin-top:2px}
+.tk.must{background:#fcebeb;color:#a32d2d}
+.tk.opt{background:#faeeda;color:#854f0b}
+.stayline{font-size:12px;color:var(--sub);padding:8px 0 2px}
+.stay-spot{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px dashed #eef0f3;cursor:pointer;background:#fdfaf5}
+.stay-spot:last-child{border-bottom:none}
+.stay-spot .t{font-size:12px;color:var(--sub);width:44px;flex:none;padding-top:2px}
+.stay-spot .inf{flex:1;min-width:0}
+.stay-spot .inf b{font-size:14px;font-weight:600;color:#854f0b}
+.stay-spot .inf p{font-size:12px;color:var(--sub);margin-top:1px}
+.stay-spot .go{font-size:11px;color:#378add;flex:none;padding-top:3px}
+.pin.stay{background:#854f0b !important}
+#map{width:100%;height:calc(100dvh - 148px);min-height:380px;border-radius:12px;border:1px solid var(--line)}
+.pin{width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-sizing:border-box}
+.leaflet-popup-content{font-size:13px;line-height:1.5}
+.leaflet-popup-content a{color:#378add;font-weight:600;text-decoration:none}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sec-h b{font-size:15px;font-weight:600}
+.sec-h .pg{font-size:12px;color:var(--sub)}
+.bar{height:6px;border-radius:3px;background:#eef0f3;margin-bottom:10px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:#639922;transition:width .3s}
+.ck{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px dashed #eef0f3;cursor:pointer}
+.ck:last-of-type{border-bottom:none}
+.ck input{display:none}
+.ck .box{width:19px;height:19px;border-radius:5px;border:1.5px solid #c3c8cf;flex:none;margin-top:1px;position:relative;background:#fff}
+.ck input:checked + .box{background:#639922;border-color:#639922}
+.ck input:checked + .box::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ck .ct{flex:1;min-width:0;font-size:14px}
+.ck .ct em{display:block;font-style:normal;font-size:12px;color:var(--sub);margin-top:1px}
+.ck.done .ct{color:#a9b0b9;text-decoration:line-through}
+.ck.done .ct em{text-decoration:none}
+.ddl{font-size:11px;padding:2px 7px;border-radius:10px;background:#fcebeb;color:#a32d2d;flex:none;font-style:normal}
+.ddl.soon{background:#faeeda;color:#854f0b}
+.del{background:none;border:none;color:#c3c8cf;font-size:15px;padding:0 2px;flex:none}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;font-family:inherit}
+.add button{background:var(--txt);color:#fff;border:none;border-radius:8px;padding:0 16px;font-size:16px}
+.conv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.conv .row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.conv input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px;width:100%;font-family:inherit;font-variant-numeric:tabular-nums}
+.conv .lab{font-size:12px;color:var(--sub);width:56px;flex:none}
+.conv .rate{width:80px}
+.exp-f{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.exp-f .r1{display:flex;gap:8px;margin-bottom:8px}
+.exp-f select,.exp-f input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;font-family:inherit;background:#fff}
+.exp-f select{flex:none}
+.exp-f input{flex:1;min-width:0}
+.exp-f button{width:100%;background:var(--txt);color:#fff;border:none;border-radius:8px;padding:10px;font-size:14px}
+.exp-g{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.exp-g h4{font-size:13px;font-weight:600;color:var(--sub);margin-bottom:6px}
+.exp-i{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #eef0f3;font-size:14px}
+.exp-i:last-child{border-bottom:none}
+.exp-i .cat{font-size:11px;background:#f0f1f4;border-radius:8px;padding:2px 7px;color:#5c636d;flex:none}
+.exp-i .nm{flex:1;min-width:0}
+.exp-i .amt{flex:none;font-variant-numeric:tabular-nums}
+.exp-i .amt span{display:block;font-size:11px;color:var(--sub);text-align:right}
+.total{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.total b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.total p{font-size:12px;color:var(--sub);margin-top:2px}
+.note-c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.note-c h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.note-c p,.note-c li{font-size:13px;color:#4a5058;line-height:1.7}
+.note-c ul{padding-left:18px}
+.note-c textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;min-height:110px;line-height:1.6}
+.tl{display:flex;flex-direction:column;gap:6px}
+.tl-i{display:flex;gap:10px;align-items:flex-start}
+.tl-i .d{font-size:11px;background:#fcebeb;color:#a32d2d;border-radius:8px;padding:2px 7px;flex:none;margin-top:2px;white-space:nowrap}
+.tl-i .d.b{background:#faeeda;color:#854f0b}
+.tl-i .d.g{background:#eaf3de;color:#3b6d11}
+.tl-i p{font-size:13px}
+.warn-card{background:#fcebeb;border-radius:10px;padding:10px 12px;font-size:13px;color:#791f1f;line-height:1.6;margin-bottom:10px}
+.hint{font-size:12px;color:var(--sub);text-align:center;padding:8px 0 4px}
+</style>
+</head>
+<body>
+<header>
+<div class="hd-t"><h1>日本之行工作台</h1><span style="font-size:12px;color:var(--sub)">8/19 – 8/28</span></div>
+<div class="hd-sub">
+<span class="chip hot" id="cdChip">…</span>
+<span class="chip" id="rateChip">100円 ≈ ¥4.8</span>
+<span class="chip" id="ckChip">清单 0%</span>
+</div>
+</header>
+
+<section class="page on" id="page-trip"></section>
+<section class="page" id="page-map"><div id="map"></div><p class="hint">点标记看详情 · 详情里可跳转 Google Maps 导航</p></section>
+<section class="page" id="page-check"></section>
+<section class="page" id="page-exp"></section>
+<section class="page" id="page-note"></section>
+
+<nav>
+<button class="on" data-p="trip">行程</button>
+<button data-p="map">地图</button>
+<button data-p="check">清单</button>
+<button data-p="exp">记账</button>
+<button data-p="note">备忘</button>
+</nav>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+"use strict";
+const TRIP_START="2026-08-19",TRIP_END="2026-08-28";
+const LS={ck:"jp_ck_v1",cu:"jp_cu_v1",ex:"jp_ex_v1",rt:"jp_rt_v1",nt:"jp_nt_v1"};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const DAYS=[
+{date:"8/19",wd:"三",city:"大阪",color:"#ba7517",sub:"抵达 + 心斋桥 · 道顿堀",stay:"心斋桥9号店",spots:[
+ {stay:true, t:"🏨",name:"心斋桥9号店",note:"先放行李再出门",lat:34.6720,lng:135.5015,q:"心斎橋9号店 大阪"},
+ {move:"关西机场 → 市区：南海电铁约 45 分（急行 ¥970），终点難波"},
+ {t:"10:30",name:"抵达关西机场",note:"入境 + 取行李约 1 小时，先充 Suica",lat:34.4342,lng:135.2441,q:"関西国際空港"},
+ {t:"14:00",name:"心斋桥",note:"商店街逛起，大丸百货 / PARCO",lat:34.6728,lng:135.5008,q:"心斎橋筋商店街"},
+ {t:"16:00",name:"道顿堀",note:"固力果跑步人看板，夜景 + 章鱼烧",lat:34.6687,lng:135.5013,q:"道頓堀 グリコサイン"}]},
+{date:"8/20",wd:"四",city:"大阪",color:"#ba7517",sub:"大阪城 → 梅田 · 中崎町",stay:"住一心斋桥",spots:[
+ {t:"09:00",name:"大阪城·天守阁",note:"门票 ¥600，早去人少，公园免费",lat:34.6873,lng:135.5262,q:"大阪城天守閣"},
+ {t:"12:00",name:"梅田蓝天大厦·空中庭园",note:"门票 ¥2000，等 18:40 左右日落",lat:34.7054,lng:135.4897,q:"梅田スカイビル 空中庭園展望台"},
+ {move:"梅田 → 中崎町：步行约 8 分钟"},
+ {t:"18:00",name:"中崎町",note:"昭和木造小巷 · 杂货 · 古民家咖啡馆",lat:34.7087,lng:135.5065,q:"中崎町 大阪"},
+ {t:"19:00",name:"salon de amanto",note:"200 年古民家咖啡馆，手冲 + 艺术空间",lat:34.7080,lng:135.5070,q:"salon de amanto 大阪"},
+ {t:"备选",name:"tento 手作陶器",note:"独立作家饭碗茶杯 ¥800 起",lat:34.7085,lng:135.5065,q:"中崎町 陶器"}]},
+{date:"8/21",wd:"五",city:"神户 → 宇治",color:"#185fa5",sub:"南京町 → 美利坚公园 → 平等院 · 抹茶",stay:"住一心斋桥（晚上回这）",spots:[
+ {move:"大阪 → 神户三宫：JR 新快速约 30 分（¥420）"},
+ {t:"10:00",name:"南京町",note:"日本三大中华街之一，老祥记猪肉包 ¥120",lat:34.6885,lng:135.1883,q:"南京町 神戸"},
+ {t:"10:30",name:"美利坚公园",note:"港区海景 + BE KOBE 雕塑打卡，免费",lat:34.6827,lng:135.1897,q:"メリケンパーク"},
+ {t:"11:00",name:"神户牛午餐 · Steakland",note:"午市神户牛套餐 ¥3,180–5,480｜铁板烧现场表演｜三宫站步行 2 分｜排队约 20 分钟，错开 12 点高峰",lat:34.6925,lng:135.1920,q:"ステーキランド 神戸館"},
+ {move:"JR 三ノ宮 → 京都 → 宇治：约 1.5 小时（京都站换奈良线）"},
+ {t:"14:00",name:"平等院",note:"¥600，凤凰堂 = 10 円硬币图案",lat:34.8893,lng:135.8077,q:"平等院"},
+ {t:"15:30",name:"宇治川·宇治桥",note:"河畔散步，塔之岛·橘岛",lat:34.8875,lng:135.8105,q:"宇治橋"},
+ {t:"16:30",name:"表参道抹茶",note:"中村藤吉 / 伊藤久右卫门，抹茶甜品收尾",lat:34.8880,lng:135.8085,q:"平等院表参道"},
+ {move:"傍晚 JR 回大阪（宇治 → 京都 → 大阪，约 1 小时）"}]},
+{date:"8/22",wd:"六",city:"大阪·泉南",color:"#a32d2d",sub:"通天阁 → 浴衣妆造 → SBI舞花火",stay:"Spa World（泡汤至深夜，可过夜 ¥1500，限次日 8:45 前离场）",spots:[
+ {move:"行李寄存 Spa World 储物柜 → 步行 3 分到通天阁"},
+ {t:"11:00",name:"通天阁·新世界",note:"午餐吃元祖串炸，别二次蘸酱",lat:34.6525,lng:135.5063,q:"通天閣"},
+ {t:"13:30",name:"浴衣租赁 + 妆造",note:"心斋桥/梅田店，约 1–1.5h；务必选「隔日归还」",ticket:"must",lat:34.6728,lng:135.5008,q:"浴衣レンタル 心斎橋"},
+ {move:"16:30 出发：南海本线 難波 → 樽井 约 50 分，出站步行 15–20 分到会场"},
+ {t:"17:30",name:"SBI舞花火 in 大阪·泉南",note:"SENNAN LONG PARK｜凭票对号入座，无当日票｜散场人多，错峰回",ticket:"must",lat:34.3560,lng:135.2720,q:"SENNAN LONG PARK"},
+ {move:"散场：南海线回難波约 50 分，人多就在会场多坐 40 分钟"},
+ {t:"21:30",name:"Spa World 泡汤",note:"新世界·恵美須町站旁，营业至次日早晨；入场约 ¥1500，纹身不可入内",lat:34.6498,lng:135.5046,q:"スパワールド 世界の大温泉"}]},
+{date:"8/23",wd:"日",city:"→ 京都",color:"#993c1d",sub:"伏见稻荷 → 清水寺 → 八坂塔",stay:"京都 日暮莊",spots:[
+ {stay:true, t:"🏨",name:"日暮莊",note:"先存行李或 check-in 后再出发",lat:34.9950,lng:135.7750,q:"日暮莊 京都"},
+ {move:"JR 新快速 大阪 → 京都 约 30 分（¥580），行李存京都站或先送酒店"},
+ {t:"08:00",name:"伏见稻荷大社",note:"千本鸟居，8 点前到承包无人鸟居",lat:34.9671,lng:135.7727,q:"伏見稲荷大社"},
+ {t:"13:00",name:"清水寺",note:"¥400，清水舞台 + 音羽瀑布",lat:34.9949,lng:135.7847,q:"清水寺"},
+ {t:"15:00",name:"二年坂·三年坂",note:"坂道老街，顺路吃抹茶甜品",lat:34.9976,lng:135.7808,q:"三年坂"},
+ {t:"17:30",name:"八坂塔（法观寺）",note:"黄昏最佳机位，塔下小巷",lat:34.9986,lng:135.7792,q:"八坂の塔"}]},
+{date:"8/24",wd:"一",city:"京都",color:"#993c1d",sub:"三千院 → 睿山电车 → 贵船神社",stay:"夜间巴士赴东京（车上过夜）",spots:[
+ {t:"09:30",name:"三千院",note:"大原，巴士约 1h；苔庭 + 童地藏",lat:35.1196,lng:135.8333,q:"三千院"},
+ {move:"大原 → 出町柳：巴士约 40 分"},
+ {t:"13:30",name:"睿山电车",note:"出町柳 → 八濑比叡山口，夏天看青枫隧道",lat:35.0303,lng:135.7731,q:"出町柳駅"},
+ {t:"15:00",name:"贵船神社",note:"川床料理需预约（可只参观）；献灯参道",lat:35.1217,lng:135.7628,q:"貴船神社"},
+ {move:"傍晚回京都站取行李 → 夜间巴士：关西 → 关东（约 7–8 小时，次日清晨抵东京）"}]},
+{date:"8/25",wd:"二",city:"镰仓",color:"#993556",sub:"小町通 → 高校前 → 江之岛",stay:"东京 MYSTAYS 日暮里酒店",spots:[
+ {move:"清晨抵达 → 先去 MYSTAYS 日暮里存行李"},
+ {stay:true, t:"🏨",name:"MYSTAYS 日暮里酒店",note:"日暮里站步行约 5 分",lat:35.7283,lng:139.7715,q:"ホテルマイステイズ日暮里"},
+ {move:"日暮里 → 镰仓：JR 约 1h（日暮里→东京→镰仓），买江之电一日券 ¥800"},
+ {t:"10:00",name:"小町通",note:"镰仓站旁，午餐 + 伴手礼",lat:35.3190,lng:139.5520,q:"小町通り"},
+ {t:"13:00",name:"七里滨",note:"海岸线散步，天气好见富士山",lat:35.3079,lng:139.5117,q:"七里ヶ浜"},
+ {t:"14:00",name:"镰仓高校前",note:"灌篮高手道口，拍照别站上马路",lat:35.3067,lng:139.5006,q:"鎌倉高校前駅"},
+ {t:"15:30",name:"江之岛",note:"江岛神社 + Sea Candle 看日落",lat:35.2997,lng:139.4809,q:"江の島"},
+ {move:"晚回东京（JR 约 1h）"}]},
+{date:"8/26",wd:"三",city:"东京",color:"#185fa5",sub:"池袋 → 新宿 → 涩谷SKY",stay:"东京 MYSTAYS 日暮里酒店",spots:[
+ {t:"10:00",name:"池袋",note:"Sunshine City / 乙女路",lat:35.7295,lng:139.7109,q:"池袋駅"},
+ {t:"13:00",name:"新宿",note:"都厅展望台免费，歌舞伎町逛一圈",lat:35.6896,lng:139.6917,q:"東京都庁 展望室"},
+ {move:"新宿 → 信浓町：JR 中央线 5 分钟"},
+ {t:"15:00",name:"须贺神社",note:"你的名字 名场面阶梯！红色栏杆+神社，30 分钟打卡",lat:35.6848,lng:139.7188,q:"須賀神社 東京"},
+ {t:"17:00",name:"涩谷SKY",note:"凭票入场！日落约 18:15；双肩包须寄存，不能戴帽子/自拍杆",ticket:"must",lat:35.7035,lng:139.7007,q:"SHIBUYA SKY"}]},
+{date:"8/27",wd:"四",city:"东京",color:"#185fa5",sub:"浅草寺 → 晴空塔",stay:"东京 MYSTAYS 日暮里酒店",spots:[
+ {t:"10:00",name:"浅草寺",note:"雷门 → 仲见世通 → 本堂，求个签",lat:35.7148,lng:139.7967,q:"浅草寺"},
+ {t:"14:00",name:"东京晴空塔",note:"日间场或黄昏场，提前网购比现场便宜",ticket:"opt",lat:35.7101,lng:139.8107,q:"東京スカイツリー"}]},
+{date:"8/28",wd:"五",city:"返程",color:"#5f5e5a",sub:"东京 → 机场 → 回家",stay:"",spots:[
+ {move:"市区 → 机场：成田 N'EX 约 1h；羽田 京急约 30 分"},
+ {t:"待定",name:"返程航班",note:"航班时间确认后补上；留 3 小时到机场",lat:35.6812,lng:139.7671,q:"東京駅"}]}
+];
+
+const CHECKS={
+booking:{name:"预约专项",items:[
+ {id:"b1",t:"买泉南花火门票",n:"SBI舞花火 8/22｜全席付费·无当日票｜Klook/携程/官网",ddl:"立即"},
+ {id:"b2",t:"订浴衣租赁（隔日归还）",n:"心斋桥/梅田｜花火日是高峰，尽早订",ddl:"立即"},
+ {id:"b3",t:"抢涩谷SKY 8/26 黄昏场",n:"8/11 23:00（北京时间）放票｜官网或 Klook/KKday",ddl:"8/11"},
+ {id:"b4",t:"晴空塔门票",n:"提前网购比现场便宜，选黄昏场",ddl:"8/18"},
+ {id:"b6",t:"贵船川床料理（可选）",n:"想在川床吃饭才需要预约",ddl:"可选"}]},
+prep:{name:"行前准备",items:[
+ {id:"p1",t:"护照（有效期 6 个月以上）"},{id:"p2",t:"日本签证"},{id:"p3",t:"往返机票"},
+ {id:"p4",t:"订剩余酒店：大阪 8/22 晚 + 京都 2 晚 + 东京 3 晚",n:"8/19–21 已订住一心斋桥；暑期旺季尽早",ddl:"尽快"},{id:"p5",t:"eSIM 或流量卡"},
+ {id:"p6",t:"Suica / ICOCA（手机绑定或实体卡）"},{id:"p7",t:"日元现金（建议 5–8 万円）"},
+ {id:"p8",t:"信用卡（Visa/JCB）"},{id:"p9",t:"充电宝（≤20000mAh，随身不托运）"},
+ {id:"p10",t:"转换插头（日本两扁插）"},{id:"p11",t:"旅行保险"},
+ {id:"p12",t:"晴雨伞 + 防晒（8 月酷暑多台风）"}]},
+daily:{name:"每日出门",items:[
+ {id:"d1",t:"护照原件"},{id:"d2",t:"充电宝 + 线"},{id:"d3",t:"现金 + IC 卡"},
+ {id:"d4",t:"水 / 防暑用品"},{id:"d5",t:"垃圾袋（街头无垃圾桶）"},{id:"d6",t:"当日门票截图（离线）"}]},
+food:{name:"美食 · 购物",items:[
+ {id:"f1",t:"宇治：中村藤吉抹茶"},{id:"f2",t:"大阪：串炸 · 章鱼烧 · 蟹道乐"},
+ {id:"f3",t:"京都：抹茶甜品 · 汤豆腐"},{id:"f4",t:"东京：涩谷/新宿探店"},
+ {id:"f5",t:"药妆店（松本清等）"},{id:"f6",t:"零食伴手礼（机场补货）"}]}
+};
+
+let rate=store.get(LS.rt,0.048);
+let checks=store.get(LS.ck,{});
+let custom=store.get(LS.cu,{booking:[],prep:[],daily:[],food:[]});
+let exps=store.get(LS.ex,[]);
+let notes=store.get(LS.nt,"大阪 8/19–21：心斋桥9号店（步行到心斋桥/道顿堀）\n大阪 8/22：Spa World 泡汤过夜（入场 ¥1500）\n京都 8/23：日暮莊\n8/24 夜间巴士赴东京（车上过夜）\n东京 8/25–27：MYSTAYS 日暮里酒店（日暮里站步行 5 分）");
+
+function fmt(n){return n.toLocaleString("zh-CN",{maximumFractionDigits:0})}
+function j2c(j){return j*rate}
+function $(s){return document.querySelector(s)}
+function el(html){const d=document.createElement("div");d.innerHTML=html;return d.firstElementChild}
+
+/* tabs */
+let mapObj=null,markers=[];
+function switchTab(p){
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));
+ document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="page-"+p));
+ if(p==="map"){initMap();setTimeout(()=>{mapObj.invalidateSize()},80)}
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchTab(b.dataset.p));
+
+/* countdown + header */
+function header(){
+ const now=new Date();now.setHours(0,0,0,0);
+ const s=new Date(TRIP_START+"T00:00:00"),e=new Date(TRIP_END+"T00:00:00");
+ const d=Math.round((s-now)/86400000);
+ const c=$("#cdChip");
+ if(d>0){c.textContent="距出发 D-"+d}
+ else if(now<=e){c.textContent="旅行第 "+(Math.round((now-s)/86400000)+1)+" 天"}
+ else{c.textContent="行程已结束"}
+ $("#rateChip").textContent="100円 ≈ ¥"+(100*rate).toFixed(1);
+ const all=Object.values(CHECKS).reduce((a,x)=>a+x.items.length,0)+Object.values(custom).reduce((a,x)=>a+x.length,0);
+ const done=Object.values(checks).filter(Boolean).length;
+ $("#ckChip").textContent="清单 "+(all?Math.round(done/all*100):0)+"%";
+}
+
+/* trip page */
+function renderTrip(){
+ const pg=$("#page-trip");pg.innerHTML="";
+ const now=new Date();now.setHours(0,0,0,0);
+ DAYS.forEach((day,di)=>{
+  const card=el('<div class="day'+(di===0?' open':'')+'"></div>');
+  let todayMark="";
+  const dt=new Date("2026-08-"+day.date.split("/")[1].padStart(2,"0")+"T00:00:00");
+  if(dt.getTime()===now.getTime()){card.classList.add("today");todayMark='<span class="badge-today">今天</span>'}
+  card.appendChild(el('<div class="day-h"><span class="dot" style="background:'+day.color+'"></span><div class="tt"><b>'+day.date+' · '+day.city+todayMark+'</b><span>'+day.sub+'</span></div><span class="chev">›</span></div>'));
+  const body=el('<div class="day-b"></div>');
+  day.spots.forEach((sp,si)=>{
+   if(sp.move){body.appendChild(el('<div class="move">移动｜'+sp.move+'</div>'))}
+   else if(sp.stay){
+    const row=el('<div class="stay-spot"><span class="t">'+sp.t+'</span><div class="inf"><b>'+sp.name+'</b><p>'+sp.note+'</p></div><span class="go">地图 ›</span></div>');
+    row.onclick=()=>focusSpot(di,si);
+    body.appendChild(row);
+   }
+   else{
+    const tk=sp.ticket==='must'?'<span class="tk must">凭票</span>':(sp.ticket==='opt'?'<span class="tk opt">建议购票</span>':"");
+    const row=el('<div class="spot"><span class="t">'+sp.t+'</span><div class="inf"><b>'+sp.name+'</b><p>'+sp.note+'</p></div>'+tk+'<span class="go">地图 ›</span></div>');
+    row.onclick=()=>focusSpot(di,si);
+    body.appendChild(row);
+   }
+  });
+  if(day.stay)body.appendChild(el('<div class="stayline">住宿｜'+day.stay+'</div>'));
+  card.appendChild(body);
+  card.querySelector(".day-h").onclick=()=>card.classList.toggle("open");
+  pg.appendChild(card);
+ });
+ pg.appendChild(el('<p class="hint">点任意点位，自动跳到地图对应标记</p>'));
+}
+
+/* map page */
+function initMap(){
+ if(mapObj)return;
+ mapObj=L.map("map",{zoomControl:true}).setView([35.0,136.5],6);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapObj);
+ const bounds=[];
+ DAYS.forEach((day,di)=>{
+  day.spots.forEach((sp,si)=>{
+   if(sp.move||sp.lat==null)return;
+   const isStay=!!sp.stay;
+   const ic=L.divIcon({className:"",html:'<div class="pin'+(isStay?' stay':'')+'" style="background:'+(isStay?'#854f0b':day.color)+'">'+(isStay?'🏨':(di+1))+'</div>',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-12]});
+   const mk=L.marker([sp.lat,sp.lng],{icon:ic});
+   const gurl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(sp.q);
+   mk.bindPopup("<b>"+day.date+" · "+sp.t+" "+sp.name+"</b><br>"+sp.note+'<br><a href="'+gurl+'" target="_blank" rel="noopener">在 Google Maps 打开导航 ›</a>');
+   mk.addTo(mapObj);
+   markers.push({di,si,mk});
+   bounds.push([sp.lat,sp.lng]);
+  });
+ });
+ if(bounds.length)mapObj.fitBounds(bounds,{padding:[24,24]});
+}
+function focusSpot(di,si){
+ switchTab("map");
+ const m=markers.find(x=>x.di===di&&x.si===si);
+ if(!m)return;
+ setTimeout(()=>{mapObj.flyTo(m.mk.getLatLng(),15,{duration:.6});m.mk.openPopup()},200);
+}
+
+/* checklist page */
+function tkCls(ddl){return ddl==="立即"?"ddl":(ddl==="可选"?"ddl soon":"ddl soon")}
+function renderCheck(){
+ const pg=$("#page-check");pg.innerHTML="";
+ Object.keys(CHECKS).forEach(key=>{
+  const sec=CHECKS[key];
+  const items=sec.items.concat(custom[key].map(c=>({id:c.id,t:c.t,n:c.n,custom:true})));
+  const done=items.filter(i=>checks[i.id]).length;
+  const card=el('<div class="sec"><div class="sec-h"><b>'+sec.name+'</b><span class="pg">'+done+"/"+items.length+'</span></div><div class="bar"><i style="width:'+(items.length?done/items.length*100:0)+'%"></i></div></div>');
+  items.forEach(it=>{
+   const row=el('<label class="ck'+(checks[it.id]?" done":"")+'"><input type="checkbox"'+(checks[it.id]?" checked":"")+'><span class="box"></span><span class="ct">'+it.t+(it.n?"<em>"+it.n+"</em>":"")+'</span>'+(it.ddl?'<i class="'+tkCls(it.ddl)+'">'+it.ddl+'</i>':"")+(it.custom?'<button class="del" data-id="'+it.id+'">×</button>':"")+'</label>');
+   const input=row.querySelector("input");
+   input.onchange=()=>{checks[it.id]=input.checked;store.set(LS.ck,checks);row.classList.toggle("done",input.checked);renderCheck();header()};
+   const del=row.querySelector(".del");
+   if(del)del.onclick=(ev)=>{ev.preventDefault();custom[key]=custom[key].filter(c=>c.id!==it.id);delete checks[it.id];store.set(LS.cu,custom);store.set(LS.ck,checks);renderCheck();header()};
+   card.appendChild(row);
+  });
+  const add=el('<div class="add"><input placeholder="添加一项到「'+sec.name+'」"><button>+</button></div>');
+  const inp=add.querySelector("input");
+  const doAdd=()=>{const v=inp.value.trim();if(!v)return;custom[key].push({id:"u"+Date.now(),t:v,n:""});store.set(LS.cu,custom);renderCheck();header()};
+  add.querySelector("button").onclick=doAdd;
+  inp.onkeydown=(e)=>{if(e.key==="Enter")doAdd()};
+  card.appendChild(add);
+  pg.appendChild(card);
+ });
+}
+
+/* expense page */
+const CATS=["餐饮","交通","门票","购物","住宿","其他"];
+function renderExp(){
+ const pg=$("#page-exp");pg.innerHTML="";
+ const conv=el('<div class="conv"><b style="font-size:14px">汇率速算</b><div class="row"><span class="lab">日元 円</span><input id="cvJ" type="number" inputmode="decimal" placeholder="1000"><span class="lab">= ¥</span><input id="cvC" readonly></div><div class="row"><span class="lab">汇率</span><input class="rate" id="cvR" type="number" step="0.001" value="'+rate+'"><span style="font-size:12px;color:var(--sub)">1 円 = ¥（可改）</span></div></div>');
+ pg.appendChild(conv);
+ const j=conv.querySelector("#cvJ"),c=conv.querySelector("#cvC"),r=conv.querySelector("#cvR");
+ j.oninput=()=>{c.value=j.value?fmt(j2c(+j.value)*100/100):""};
+ c.value="";j.oninput();
+ r.onchange=()=>{rate=+r.value||0.048;store.set(LS.rt,rate);header();renderExp()};
+ const form=el('<div class="exp-f"><b style="font-size:14px;display:block;margin-bottom:8px">记一笔</b><div class="r1"><select id="eD"></select><select id="eC">'+CATS.map(x=>"<option>"+x+"</option>").join("")+'</select></div><div class="r1"><input id="eN" placeholder="内容（如：一兰拉面）"><input id="eA" type="number" inputmode="decimal" placeholder="円" style="max-width:110px"></div><button id="eB">记下</button></div>');
+ const sel=form.querySelector("#eD");
+ const dates=[];for(let d=19;d<=28;d++)dates.push("8/"+d);
+ sel.innerHTML=dates.map(x=>"<option"+(x==="8/19"?" selected":"")+">"+x+"</option>").join("");
+ pg.appendChild(form);
+ form.querySelector("#eB").onclick=()=>{
+  const nm=form.querySelector("#eN").value.trim(),amt=+form.querySelector("#eA").value;
+  if(!nm||!amt)return;
+  exps.unshift({id:"e"+Date.now(),date:sel.value,cat:form.querySelector("#eC").value,name:nm,jpy:amt});
+  store.set(LS.ex,exps);renderExp();
+ };
+ const byDate={};
+ exps.forEach(e=>{(byDate[e.date]=byDate[e.date]||[]).push(e)});
+ Object.keys(byDate).sort().forEach(d=>{
+  const g=el('<div class="exp-g"><h4>'+d+" · 小计 "+fmt(byDate[d].reduce((a,x)=>a+x.jpy,0))+" 円</h4></div>");
+  byDate[d].forEach(e=>{
+   const row=el('<div class="exp-i"><span class="cat">'+e.cat+'</span><span class="nm">'+e.name+'</span><span class="amt">'+fmt(e.jpy)+' 円<span>≈ ¥'+fmt(j2c(e.jpy))+'</span></span><button class="del">×</button></div>');
+   row.querySelector(".del").onclick=()=>{exps=exps.filter(x=>x.id!==e.id);store.set(LS.ex,exps);renderExp()};
+   g.appendChild(row);
+  });
+  pg.appendChild(g);
+ });
+ const tot=exps.reduce((a,x)=>a+x.jpy,0);
+ pg.appendChild(el('<div class="total"><b>'+fmt(tot)+' 円</b><p>≈ ¥'+fmt(j2c(tot))+' · 共 '+exps.length+' 笔</p></div>'));
+}
+
+/* notes page */
+function renderNote(){
+ const pg=$("#page-note");pg.innerHTML="";
+ pg.appendChild(el('<div class="warn-card">最重要：泉南花火全席付费、无当日票，先买票再谈其他（Klook / 携程 / 官网搜「SBI舞花火」）。</div>'));
+ const tl=el('<div class="note-c"><h3>购票时间线</h3><div class="tl"></div></div>');
+ [["立即","买泉南花火门票（8/22 用）",""],["立即","订浴衣租赁，选隔日归还","b"],["8/11","23:00（北京）抢涩谷SKY 8/26 黄昏场","b"],["8/18","晴空塔网购票","b"],["8/19","出发（D-day）","g"]].forEach(x=>{
+  tl.querySelector(".tl").appendChild(el('<div class="tl-i"><span class="d '+x[2]+'">'+x[0]+'</span><p>'+x[1]+'</p></div>'));
+ });
+ pg.appendChild(tl);
+ pg.appendChild(el('<div class="note-c"><h3>应急电话</h3><ul><li>日本报警 110 ｜ 急救·火警 119</li><li>中国驻大阪总领馆：+81-6-6445-9481</li><li>中国驻日本使馆（东京）：+81-3-3403-3388</li><li>外交部全球领保热线：+86-10-12308</li></ul></div>'));
+ pg.appendChild(el('<div class="note-c"><h3>实用提醒</h3><ul><li>8 月日本 30–35°C，防暑补水；也是台风季，出发前查天气</li><li>涩谷SKY：双肩包须寄存，禁帽子/自拍杆/三脚架</li><li>花火散场车站极挤，建议在会场多坐 40 分钟再走</li><li>提前下载 Google Maps 离线地图（大阪/京都/东京/镰仓）</li><li>日本街头几乎没有垃圾桶，垃圾带回酒店</li></ul></div>'));
+ const nt=el('<div class="note-c"><h3>酒店日文地址（打车出示用，自行填写）</h3><textarea placeholder="大阪酒店：&#10;京都酒店：&#10;东京酒店："></textarea></div>');
+ const ta=nt.querySelector("textarea");ta.value=notes;
+ ta.onchange=()=>{notes=ta.value;store.set(LS.nt,notes)};
+ pg.appendChild(nt);
+}
+
+header();renderTrip();renderCheck();renderExp();renderNote();
+</script>
+</body>
+</html>
